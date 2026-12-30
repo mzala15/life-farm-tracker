@@ -1,0 +1,160 @@
+
+# ==========================================
+# LIFE & FARM MANAGEMENT TRACKER
+# DATABASE MANAGEMENT
+# ==========================================
+
+# INPUT: Import required libraries
+import sqlite3
+from pathlib import Path
+
+# Locate the project folder
+BASE_DIR = Path(__file__).resolve().parent
+
+# Specify where the database will be stored
+DATA_DIR = BASE_DIR / "data"
+DB_PATH = DATA_DIR / "tracker.db"
+
+
+# PROCESSING: Create a database connection
+def get_connection():
+
+    # Create the data folder if it does not exist
+    DATA_DIR.mkdir(exist_ok=True)
+
+    # Connect to SQLite database
+    conn = sqlite3.connect(DB_PATH)
+
+    # Allow us to access database columns by name
+    conn.row_factory = sqlite3.Row
+
+    # Enable relationships between database tables
+    conn.execute("PRAGMA foreign_keys = ON")
+
+    return conn
+
+
+# Create all database tables
+def init_db():
+
+    conn = get_connection()
+
+    try:
+        conn.executescript("""
+
+        -- 1. DAILY HABITS
+        CREATE TABLE IF NOT EXISTS habits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            habit_name TEXT NOT NULL,
+            target_frequency TEXT DEFAULT 'Daily',
+            active INTEGER DEFAULT 1
+        );
+
+        CREATE TABLE IF NOT EXISTS habit_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            habit_id INTEGER NOT NULL,
+            log_date TEXT NOT NULL,
+            completed INTEGER DEFAULT 0,
+            notes TEXT,
+            UNIQUE(habit_id, log_date),
+            FOREIGN KEY (habit_id) REFERENCES habits(id)
+        );
+
+
+        -- 2. FINANCE
+        CREATE TABLE IF NOT EXISTS transactions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            transaction_date TEXT NOT NULL,
+            transaction_type TEXT NOT NULL,
+            category TEXT NOT NULL,
+            description TEXT,
+            amount REAL NOT NULL CHECK(amount > 0),
+            currency TEXT NOT NULL CHECK(currency IN ('USD', 'ZWG'))
+        );
+
+
+        -- 3. FUEL USAGE
+        CREATE TABLE IF NOT EXISTS fuel_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            fill_date TEXT NOT NULL,
+            vehicle TEXT NOT NULL,
+            litres REAL NOT NULL CHECK(litres > 0),
+            price_per_litre REAL NOT NULL,
+            total_cost REAL NOT NULL,
+            currency TEXT NOT NULL CHECK(currency IN ('USD', 'ZWG')),
+            odometer REAL,
+            notes TEXT
+        );
+
+
+        -- 4. RABBIT INVENTORY MOVEMENTS
+        CREATE TABLE IF NOT EXISTS rabbit_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            movement_date TEXT NOT NULL,
+            movement_type TEXT NOT NULL,
+            quantity INTEGER NOT NULL CHECK(quantity > 0),
+            unit_price REAL,
+            currency TEXT,
+            notes TEXT
+        );
+
+
+        -- 5. CHICKEN INVENTORY MOVEMENTS
+        CREATE TABLE IF NOT EXISTS chicken_movements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            movement_date TEXT NOT NULL,
+            movement_type TEXT NOT NULL,
+            quantity INTEGER NOT NULL CHECK(quantity > 0),
+            unit_price REAL,
+            currency TEXT,
+            notes TEXT
+        );
+
+
+        -- 6. EGG PRODUCTION
+        CREATE TABLE IF NOT EXISTS egg_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            record_date TEXT NOT NULL,
+            eggs_collected INTEGER NOT NULL DEFAULT 0,
+            eggs_broken INTEGER NOT NULL DEFAULT 0,
+            eggs_sold INTEGER NOT NULL DEFAULT 0,
+            notes TEXT
+        );
+
+
+        -- 7. READING SCHEDULE
+        CREATE TABLE IF NOT EXISTS reading_books (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            title TEXT NOT NULL,
+            author TEXT,
+            total_pages INTEGER NOT NULL,
+            start_date TEXT,
+            target_date TEXT,
+            status TEXT DEFAULT 'Not Started'
+        );
+
+        CREATE TABLE IF NOT EXISTS reading_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            book_id INTEGER NOT NULL,
+            session_date TEXT NOT NULL,
+            pages_read INTEGER NOT NULL,
+            minutes_read INTEGER DEFAULT 0,
+            notes TEXT,
+            FOREIGN KEY (book_id) REFERENCES reading_books(id)
+        );
+
+        """)
+
+        conn.commit()
+
+    finally:
+        conn.close()
+
+
+# OUTPUT: Confirm database creation
+if __name__ == "__main__":
+
+    init_db()
+
+    print("Database created successfully!")
+    print(f"Database location: {DB_PATH}")
