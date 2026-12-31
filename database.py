@@ -86,6 +86,62 @@ def init_db():
             notes TEXT
         );
 
+        CREATE TABLE IF NOT EXISTS rabbits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rabbit_name TEXT,
+            breed TEXT NOT NULL,
+            sex TEXT NOT NULL,
+            birth_date TEXT,
+            acquired_date TEXT,
+            weight_kg REAL,
+            purchase_price REAL DEFAULT 0,
+            currency TEXT DEFAULT 'USD',
+            status TEXT DEFAULT 'Active',
+            mother_id INTEGER,
+            father_id INTEGER,
+            notes TEXT,
+            FOREIGN KEY (mother_id) REFERENCES rabbits(id),
+            FOREIGN KEY (father_id) REFERENCES rabbits(id)
+        );
+        
+        CREATE TABLE IF NOT EXISTS rabbit_weight_history (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rabbit_id INTEGER NOT NULL,
+            weighing_date TEXT NOT NULL,
+            weight_kg REAL NOT NULL CHECK(weight_kg > 0),
+            notes TEXT,
+            FOREIGN KEY (rabbit_id) REFERENCES rabbits(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS rabbit_breeding (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            doe_id INTEGER NOT NULL,
+            buck_id INTEGER NOT NULL,
+            mating_date TEXT NOT NULL,
+            expected_kindling_date TEXT,
+            actual_kindling_date TEXT,
+            status TEXT DEFAULT 'Mated',
+            notes TEXT,
+            FOREIGN KEY (doe_id) REFERENCES rabbits(id),
+            FOREIGN KEY (buck_id) REFERENCES rabbits(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS rabbit_litters (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            breeding_id INTEGER,
+            mother_id INTEGER NOT NULL,
+            father_id INTEGER NOT NULL,
+            birth_date TEXT NOT NULL,
+            total_born INTEGER NOT NULL,
+            live_kits INTEGER NOT NULL,
+            stillborn INTEGER NOT NULL DEFAULT 0,
+            notes TEXT,
+            FOREIGN KEY (breeding_id) REFERENCES rabbit_breeding(id),
+            FOREIGN KEY (mother_id) REFERENCES rabbits(id),
+            FOREIGN KEY (father_id) REFERENCES rabbits(id)
+        );
+
+
 
         -- 4. RABBIT INVENTORY MOVEMENTS
         CREATE TABLE IF NOT EXISTS rabbit_movements (
@@ -143,10 +199,79 @@ def init_db():
             FOREIGN KEY (book_id) REFERENCES reading_books(id)
         );
 
+        CREATE TABLE IF NOT EXISTS rabbits (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rabbit_code TEXT UNIQUE,
+            breed TEXT NOT NULL,
+            sex TEXT NOT NULL,
+            birth_date TEXT,
+            acquisition_date TEXT,
+            acquisition_type TEXT,
+            status TEXT DEFAULT 'Active',
+            rabbit_group TEXT DEFAULT 'Grower',
+            purchase_price REAL DEFAULT 0,
+            currency TEXT DEFAULT 'USD',
+            notes TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS rabbit_breeding (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            buck_id INTEGER NOT NULL,
+            doe_id INTEGER NOT NULL,
+            mating_date TEXT NOT NULL,
+            expected_kindling_date TEXT,
+            actual_kindling_date TEXT,
+            kits_born INTEGER DEFAULT 0,
+            breeding_status TEXT DEFAULT 'Pending',
+            notes TEXT,
+            FOREIGN KEY (buck_id) REFERENCES rabbits(id),
+            FOREIGN KEY (doe_id) REFERENCES rabbits(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS rabbit_weights (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rabbit_id INTEGER NOT NULL,
+            weight_date TEXT NOT NULL,
+            weight_kg REAL NOT NULL,
+            notes TEXT,
+            FOREIGN KEY (rabbit_id) REFERENCES rabbits(id)
+        );
+
         """)
+
+        # Upgrade the existing rabbits table
+        existing_columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(rabbits)"
+            )
+        }
+
+        rabbit_columns = {
+            "rabbit_name": "TEXT",
+            "breed": "TEXT",
+            "sex": "TEXT",
+            "birth_date": "TEXT",
+            "acquired_date": "TEXT",
+            "weight_kg": "REAL",
+            "purchase_price": "REAL DEFAULT 0",
+            "currency": "TEXT DEFAULT 'USD'",
+            "status": "TEXT DEFAULT 'Active'",
+            "mother_id": "INTEGER",
+            "father_id": "INTEGER",
+            "notes": "TEXT"
+        }
+
+        for column, definition in rabbit_columns.items():
+            if column not in existing_columns:
+                conn.execute(
+                    f"ALTER TABLE rabbits ADD COLUMN "
+                    f"{column} {definition}"
+                )
 
         conn.commit()
 
+        
     finally:
         conn.close()
 

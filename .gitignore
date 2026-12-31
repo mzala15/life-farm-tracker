@@ -4,3 +4,18 @@ __pycache__/
 .venv/
 venv/
 data/*.db
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+venv/
+
+# SQLite database
+data/*.db
+data/*.sqlite
+data/*.sqlite3
+
+# Environment variables
+.env

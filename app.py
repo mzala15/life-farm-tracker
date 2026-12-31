@@ -10,6 +10,7 @@ from database import init_db
 from modules.habits import show_habits
 from modules.finance import show_finance
 from modules.fuel import show_fuel
+from modules.rabbits import show_rabbits
 
 # Initialise the database when the application starts
 init_db()
@@ -89,8 +90,7 @@ elif menu == "Fuel Usage":
     show_fuel()
     
 elif menu == "Rabbit Inventory":
-    st.header("🐇 Rabbit Inventory")
-    st.info("We will build the rabbit management system here.")
+    show_rabbits()
 
 elif menu == "Chicken Inventory":
     st.header("🐔 Chicken Inventory")
