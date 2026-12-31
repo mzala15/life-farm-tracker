@@ -70,6 +70,7 @@ def register_rabbit(
         conn.close()
 
 # ------------------------------------------
+# ------------------------------------------
 # PROCESSING: Retrieve rabbit inventory
 # ------------------------------------------
 
@@ -116,46 +117,74 @@ def update_rabbit_weight(rabbit_id, new_weight):
         conn.close()
 
 
-
 # ------------------------------------------
-# PROCESSING: Update rabbit weight
+# PROCESSING: Record rabbit mortality
 # ------------------------------------------
 
-def update_rabbit_weight(rabbit_id, new_weight):
+def record_rabbit_death(
+    rabbit_id,
+    death_date,
+    cause_of_death,
+    notes
+):
 
     conn = get_connection()
 
     try:
+
+        # Check that the rabbit exists and is active
+        rabbit = conn.execute(
+            """
+            SELECT id, status
+            FROM rabbits
+            WHERE id = ?
+            """,
+            (rabbit_id,)
+        ).fetchone()
+
+        if rabbit is None:
+            raise ValueError("Rabbit not found.")
+
+        if rabbit["status"] != "Active":
+            raise ValueError("This rabbit is not active.")
+
+        # Save mortality record
+        conn.execute(
+            """
+            INSERT INTO rabbit_mortality (
+                rabbit_id,
+                death_date,
+                cause_of_death,
+                notes
+            )
+            VALUES (?, ?, ?, ?)
+            """,
+            (
+                rabbit_id,
+                death_date.isoformat(),
+                cause_of_death,
+                notes
+            )
+        )
+
+        # Update rabbit status
         conn.execute(
             """
             UPDATE rabbits
-            SET weight_kg = ?
+            SET status = 'Deceased'
             WHERE id = ?
             """,
-            (new_weight, rabbit_id)
+            (rabbit_id,)
         )
 
         conn.commit()
 
-    finally:
-        conn.close()
-
-    conn = get_connection()
-
-    try:
-        query = """
-            SELECT *
-            FROM rabbits
-            ORDER BY id DESC
-        """
-
-        rabbits = pd.read_sql_query(query, conn)
-
-        return rabbits
+    except Exception:
+        conn.rollback()
+        raise
 
     finally:
         conn.close()
-
 
 # ------------------------------------------
 # PROCESSING: Generate unique rabbit ID
@@ -856,3 +885,83 @@ def show_rabbits():
                         for baby_id in baby_ids:
 
                             st.write(format_rabbit_id(baby_id))
+
+    st.divider()
+
+    # --------------------------------------
+    # SECTION 8: Rabbit Mortality Management
+    # --------------------------------------
+
+    st.subheader("☠️ Rabbit Mortality Management")
+
+    rabbits = get_rabbits()
+
+    active_rabbits = rabbits[
+        rabbits["status"] == "Active"
+    ]
+
+    if active_rabbits.empty:
+
+        st.info("There are no active rabbits to record as deceased.")
+
+    else:
+
+        rabbit_options = {
+            f"{format_rabbit_id(row['id'])} - "
+            f"{row['rabbit_name'] or 'Unnamed'}": row["id"]
+            for _, row in active_rabbits.iterrows()
+        }
+
+        with st.form("rabbit_mortality_form"):
+
+            selected_rabbit = st.selectbox(
+                "Select deceased rabbit",
+                list(rabbit_options.keys())
+            )
+
+            death_date = st.date_input(
+                "Date of death",
+                value=date.today()
+            )
+
+            cause_of_death = st.selectbox(
+                "Cause of death",
+                [
+                    "Disease",
+                    "Old Age",
+                    "Injury",
+                    "Predator Attack",
+                    "Birthing Complications",
+                    "Unknown",
+                    "Other"
+                ]
+            )
+
+            mortality_notes = st.text_area(
+                "Additional notes"
+            )
+
+            mortality_submitted = st.form_submit_button(
+                "Record Rabbit Death"
+            )
+
+            if mortality_submitted:
+
+                try:
+
+                    record_rabbit_death(
+                        rabbit_options[selected_rabbit],
+                        death_date,
+                        cause_of_death,
+                        mortality_notes
+                    )
+
+                    st.success(
+                        f"{selected_rabbit} successfully marked as deceased."
+                    )
+
+                    st.rerun()
+
+                except ValueError as error:
+
+                    st.error(str(error))

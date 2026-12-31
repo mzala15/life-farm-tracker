@@ -140,7 +140,15 @@ def init_db():
             FOREIGN KEY (mother_id) REFERENCES rabbits(id),
             FOREIGN KEY (father_id) REFERENCES rabbits(id)
         );
-
+        -- RABBIT MORTALITY RECORDS
+        CREATE TABLE IF NOT EXISTS rabbit_mortality (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            rabbit_id INTEGER NOT NULL,
+            death_date TEXT NOT NULL,
+            cause_of_death TEXT NOT NULL,
+            notes TEXT,
+            FOREIGN KEY (rabbit_id) REFERENCES rabbits(id)
+        );
 
 
         -- 4. RABBIT INVENTORY MOVEMENTS
