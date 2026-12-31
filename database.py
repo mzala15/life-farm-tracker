@@ -239,7 +239,17 @@ def init_db():
 
         """)
 
+
+        existing_columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(rabbits)"
+            )
+        }
+                # --------------------------------------
         # Upgrade the existing rabbits table
+        # --------------------------------------
+
         existing_columns = {
             row["name"]
             for row in conn.execute(
@@ -269,11 +279,36 @@ def init_db():
                     f"{column} {definition}"
                 )
 
+        # --------------------------------------
+        # Upgrade rabbit breeding table
+        # --------------------------------------
+
+        breeding_columns = {
+            row["name"]
+            for row in conn.execute(
+                "PRAGMA table_info(rabbit_breeding)"
+            )
+        }
+
+        breeding_upgrades = {
+            "status": "TEXT DEFAULT 'Mated'",
+            "expected_kindling_date": "TEXT",
+            "actual_kindling_date": "TEXT",
+            "notes": "TEXT"
+        }
+
+        for column, definition in breeding_upgrades.items():
+            if column not in breeding_columns:
+                conn.execute(
+                    f"ALTER TABLE rabbit_breeding ADD COLUMN "
+                    f"{column} {definition}"
+                )
+
         conn.commit()
 
-        
     finally:
         conn.close()
+
 
 
 # OUTPUT: Confirm database creation

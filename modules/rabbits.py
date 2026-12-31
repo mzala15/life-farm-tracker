@@ -765,3 +765,94 @@ def show_rabbits():
             use_container_width=True,
             hide_index=True
         )
+    st.divider()
+
+    # --------------------------------------
+    # SECTION 7: Rabbit Litter Management
+    # --------------------------------------
+
+    st.subheader("🐇 Rabbit Litter Management")
+
+    breeding_records = get_breeding_records()
+
+    pending = breeding_records[
+        breeding_records["status"] == "Mated"
+    ]
+
+    if pending.empty:
+
+        st.info("No pending breeding records.")
+
+    else:
+
+        litter_options = {
+            f"Breeding #{row['id']} | "
+            f"Mother: {format_rabbit_id(row['doe_id'])} | "
+            f"Father: {format_rabbit_id(row['buck_id'])}": row
+            for _, row in pending.iterrows()
+        }
+
+        with st.form("rabbit_litter_form"):
+
+            selected_litter = st.selectbox(
+                "Select breeding record",
+                list(litter_options.keys())
+            )
+
+            birth_date = st.date_input(
+                "Actual birth date",
+                value=date.today()
+            )
+
+            live_kits = st.number_input(
+                "Number of live kits",
+                min_value=0,
+                step=1
+            )
+
+            stillborn = st.number_input(
+                "Number of stillborn kits",
+                min_value=0,
+                step=1
+            )
+
+            litter_notes = st.text_area(
+                "Litter notes"
+            )
+
+            save_litter = st.form_submit_button(
+                "Save Litter Record"
+            )
+
+            if save_litter:
+
+                total_born = live_kits + stillborn
+
+                if total_born == 0:
+
+                    st.error("Enter at least one kit.")
+
+                else:
+
+                    selected = litter_options[selected_litter]
+
+                    litter_id, baby_ids = register_litter(
+                        breeding_id=int(selected["id"]),
+                        mother_id=int(selected["doe_id"]),
+                        father_id=int(selected["buck_id"]),
+                        birth_date=birth_date,
+                        total_born=int(total_born),
+                        live_kits=int(live_kits),
+                        stillborn=int(stillborn),
+                        notes=litter_notes
+                    )
+
+                    st.success("Litter recorded successfully!")
+
+                    if baby_ids:
+
+                        st.write("New rabbit IDs:")
+
+                        for baby_id in baby_ids:
+
+                            st.write(format_rabbit_id(baby_id))
