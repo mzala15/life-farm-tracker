@@ -1,4 +1,3 @@
-
 # ==========================================
 # LIFE & FARM MANAGEMENT TRACKER
 # Main Application
@@ -11,6 +10,7 @@ from modules.habits import show_habits
 from modules.finance import show_finance
 from modules.fuel import show_fuel
 from modules.rabbits import show_rabbits
+from modules.chickens import show_chickens
 
 # Initialise the database when the application starts
 init_db()
@@ -88,13 +88,12 @@ elif menu == "Finance":
 
 elif menu == "Fuel Usage":
     show_fuel()
-    
+
 elif menu == "Rabbit Inventory":
     show_rabbits()
 
 elif menu == "Chicken Inventory":
-    st.header("🐔 Chicken Inventory")
-    st.info("We will build the chicken management system here.")
+    show_chickens()
 
 elif menu == "Reading Schedule":
     st.header("📚 Reading Schedule")
