@@ -115,7 +115,29 @@ def update_rabbit_weight(rabbit_id, new_weight):
 
     finally:
         conn.close()
+# ------------------------------------------
+# PROCESSING: Update rabbit sex
+# ------------------------------------------
 
+def update_rabbit_sex(rabbit_id, new_sex):
+
+    conn = get_connection()
+
+    try:
+
+        conn.execute(
+            """
+            UPDATE rabbits
+            SET sex = ?
+            WHERE id = ?
+            """,
+            (new_sex, rabbit_id)
+        )
+
+        conn.commit()
+
+    finally:
+        conn.close()
 
 # ------------------------------------------
 # PROCESSING: Record rabbit mortality
@@ -186,6 +208,37 @@ def record_rabbit_death(
     finally:
         conn.close()
 
+# ------------------------------------------
+# PROCESSING: Retrieve mortality history
+# ------------------------------------------
+
+def get_mortality_records():
+
+    conn = get_connection()
+
+    try:
+
+        query = """
+            SELECT
+                r.id AS rabbit_id,
+                r.rabbit_name,
+                r.sex,
+                r.breed,
+                m.death_date,
+                m.cause_of_death,
+                m.notes
+            FROM rabbit_mortality m
+            JOIN rabbits r
+                ON m.rabbit_id = r.id
+            ORDER BY m.death_date DESC
+        """
+
+        mortality = pd.read_sql_query(query, conn)
+
+        return mortality
+
+    finally:
+        conn.close()
 # ------------------------------------------
 # PROCESSING: Generate unique rabbit ID
 # ------------------------------------------
@@ -885,7 +938,61 @@ def show_rabbits():
                         for baby_id in baby_ids:
 
                             st.write(format_rabbit_id(baby_id))
+    st.divider()
 
+    # --------------------------------------
+    # SECTION: Update Rabbit Sex
+    # --------------------------------------
+
+    st.subheader("Update Rabbit Sex")
+
+    rabbits = get_rabbits()
+
+    active_rabbits = rabbits[
+        rabbits["status"] == "Active"
+    ]
+
+    if active_rabbits.empty:
+
+        st.info("No active rabbits available.")
+
+    else:
+
+        rabbit_options = {
+            f"{format_rabbit_id(row['id'])} - "
+            f"{row['rabbit_name'] or 'Unnamed'}": row["id"]
+            for _, row in active_rabbits.iterrows()
+        }
+
+        with st.form("update_rabbit_sex_form"):
+
+            selected_rabbit = st.selectbox(
+                "Select Rabbit",
+                list(rabbit_options.keys())
+            )
+
+            new_sex = st.selectbox(
+                "Select Sex",
+                ["Unknown", "Male", "Female"]
+            )
+
+            submitted = st.form_submit_button(
+                "Update Sex"
+            )
+
+            if submitted:
+
+                update_rabbit_sex(
+                    rabbit_options[selected_rabbit],
+                    new_sex
+                )
+
+                st.success(
+                    f"{selected_rabbit} updated to {new_sex}."
+                )
+
+                st.rerun()
+                
     st.divider()
 
     # --------------------------------------
@@ -965,3 +1072,25 @@ def show_rabbits():
                 except ValueError as error:
 
                     st.error(str(error))
+                    
+                    st.divider()
+
+    st.subheader("Rabbit Mortality History")
+
+    mortality = get_mortality_records()
+
+    if mortality.empty:
+
+        st.info("No mortality records available.")
+
+    else:
+
+        mortality["rabbit_id"] = mortality[
+            "rabbit_id"
+        ].apply(format_rabbit_id)
+
+        st.dataframe(
+            mortality,
+            use_container_width=True,
+            hide_index=True
+        )
