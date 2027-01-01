@@ -11,6 +11,7 @@ from modules.finance import show_finance
 from modules.fuel import show_fuel
 from modules.rabbits import show_rabbits
 from modules.chickens import show_chickens
+from modules.reading import show_reading
 
 # Initialise the database when the application starts
 init_db()
@@ -96,8 +97,7 @@ elif menu == "Chicken Inventory":
     show_chickens()
 
 elif menu == "Reading Schedule":
-    st.header("📚 Reading Schedule")
-    st.info("We will build the reading tracker here.")
+    show_reading()
 
 # Application footer
 st.divider()
